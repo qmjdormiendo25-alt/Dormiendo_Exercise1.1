@@ -1,0 +1,791 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bangkok Interactive Map</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #f1f5f9;
+            font-family: Arial, sans-serif;
+        }
+
+        .header {
+            background: red;
+            color: black;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .category-btn {
+            border-radius: 25px;
+            padding: 9px 20px;
+            margin: 5px;
+        }
+
+        .category-btn:hover {
+            background: #123b5d;
+            color: white;
+        }
+
+        .category-btn.active {
+            background: #123b5d;
+            color: white;
+        }
+
+        .map-container {
+            width: 100%;
+            height: 600px;
+            overflow: hidden;
+            position: relative;
+            background: #dbeafe;
+            border-radius: 12px;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .map-container:active {
+            cursor: grabbing;
+        }
+
+        #mapContent {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+        }
+
+        #mapImage {
+            display: block;
+            width: 100%;
+            height: 100%;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .map-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            border: 2px solid white;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            pointer-events: auto;
+            box-shadow: 0 2px 6px rgba(0,0,0,.4);
+            z-index: 2;
+        }
+
+        .map-marker:hover {
+            transform: translate(-50%, -50%) scale(1.2);
+        }
+
+        .office {
+            background: #0d6efd;
+        }
+
+        .countryside {
+            background: #198754;
+        }
+
+        .playground {
+            background: #fd7e14;
+        }
+
+        .house {
+            background: #dc3545;
+        }
+
+        .industries {
+            background: #6f42c1;
+        }
+
+        .info-box {
+            background: #eaf4f8;
+            border-left: 5px solid #123b5d;
+            padding: 20px;
+            border-radius: 8px;
+            min-height: 130px;
+        }
+
+        .content-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 3px 12px rgba(0,0,0,.08);
+        }
+
+        .footer {
+            background: red;
+            color: black;
+            padding: 20px;
+            text-align: center;
+            margin-top: 35px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <h1>Bangkok Interactive Map</h1>
+    <p>Explore and discover different places in Bangkok</p>
+</div>
+
+<div class="container my-4">
+
+    <!-- SEARCH LOCATION -->
+    <div class="content-card mb-4">
+
+        <h4>Search Location</h4>
+
+        <form id="searchForm" class="d-flex gap-2">
+
+            <input
+                type="text"
+                id="searchInput"
+                class="form-control"
+                placeholder="Enter location name..."
+            >
+
+            <button type="submit" class="btn btn-primary">
+                Search
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- CATEGORY BUTTONS -->
+    <div class="content-card text-center mb-4">
+
+        <h4 class="mb-3">Explore Categories</h4>
+
+        <button class="btn btn-outline-primary category-btn active"
+            data-category="All">
+            All
+        </button>
+
+        <button class="btn btn-outline-primary category-btn"
+            data-category="Offices">
+            Offices
+        </button>
+
+        <button class="btn btn-outline-primary category-btn"
+            data-category="Countryside">
+            Countryside
+        </button>
+
+        <button class="btn btn-outline-primary category-btn"
+            data-category="Playground">
+            Playground
+        </button>
+
+        <button class="btn btn-outline-primary category-btn"
+            data-category="House">
+            House
+        </button>
+
+        <button class="btn btn-outline-primary category-btn"
+            data-category="Industries">
+            Industries
+        </button>
+
+    </div>
+
+    <!-- MAP SECTION -->
+    <div class="content-card mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+
+            <h4>The Map</h4>
+
+            <button class="btn btn-secondary" id="resetBtn">
+                Reset Map
+            </button>
+
+        </div>
+
+        <!-- IMAGE MAP -->
+        <div class="map-container" id="mapContainer">
+
+            <div id="mapContent">
+
+                <img
+                    src="satellite.jpg"
+                    id="mapImage"
+                    alt="Bangkok map"
+                    draggable="false"
+                >
+
+            </div>
+
+        </div>
+
+        <p class="text-muted mt-3 mb-0">
+            Drag the map to explore different areas.
+            The map stays at its original size.
+        </p>
+
+    </div>
+
+    <!-- LOCATION INFORMATION -->
+    <div class="content-card mb-4">
+
+        <h4>Location Information</h4>
+
+        <div class="info-box" id="locationInfo">
+
+            <h5>Welcome to Bangkok Map!</h5>
+
+            <p>
+                Select a marker on the map to view
+                information about the location.
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- LOCATION LIST -->
+    <div class="content-card">
+
+        <h4>Available Locations</h4>
+
+        <div id="locationList" class="list-group mt-3">
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+
+    <h5>Bangkok Interactive Map</h5>
+
+</footer>
+
+
+<script>
+
+// =====================================
+// 1. GET HTML ELEMENTS
+// =====================================
+
+const mapContainer = document.getElementById("mapContainer");
+
+const mapImage = document.getElementById("mapImage");
+
+const mapContent = document.getElementById("mapContent");
+
+
+// =====================================
+// 2. MAP VARIABLES
+// =====================================
+
+let positionX = 0;
+
+let positionY = 0;
+
+let isDragging = false;
+
+let startX = 0;
+
+let startY = 0;
+
+let activeCategory = "All";
+
+
+// =====================================
+// 3. LOCATION DATA
+// =====================================
+
+const locations = [
+
+    {
+        name: "Bangkok Business Center",
+        category: "Offices",
+        x: 25,
+        y: 30,
+        description: "A business and office area in Bangkok.",
+        icon: "🏢"
+    },
+
+    {
+        name: "Bangkok Green Village",
+        category: "Countryside",
+        x: 45,
+        y: 25,
+        description: "A green area with natural surroundings.",
+        icon: "🌳"
+    },
+
+    {
+        name: "Community Playground",
+        category: "Playground",
+        x: 60,
+        y: 50,
+        description: "A recreational area for outdoor activities.",
+        icon: "⚽"
+    },
+
+    {
+        name: "Bangkok Residential Area",
+        category: "House",
+        x: 35,
+        y: 65,
+        description: "A residential area with houses.",
+        icon: "🏠"
+    },
+
+    {
+        name: "Industrial Center",
+        category: "Industries",
+        x: 75,
+        y: 70,
+        description: "An industrial and manufacturing area.",
+        icon: "🏭"
+    },
+
+    {
+        name: "Central Office",
+        category: "Offices",
+        x: 80,
+        y: 25,
+        description: "Another office location in the community.",
+        icon: "🏢"
+    }
+
+];
+
+
+// =====================================
+// 4. UPDATE MAP FUNCTION
+// =====================================
+
+function updateMap() {
+
+    mapContent.style.transform =
+        `translate(${positionX}px, ${positionY}px)`;
+
+}
+
+
+// =====================================
+// 5. RESET MAP FUNCTION
+// =====================================
+
+function resetMap() {
+
+    isDragging = false;
+
+    positionX = 0;
+
+    positionY = 0;
+
+    updateMap();
+
+}
+
+
+// =====================================
+// 6. DISPLAY LOCATIONS FUNCTION
+// =====================================
+
+function showLocations(category = "All") {
+
+    activeCategory = category;
+
+    // Clear previous markers
+    document.querySelectorAll(".map-marker").forEach(marker => {
+        marker.remove();
+    });
+
+    const locationList = document.getElementById("locationList");
+
+    locationList.innerHTML = "";
+
+    // Filter locations
+    const filteredLocations = locations.filter(location => {
+
+        return category === "All" ||
+               location.category === category;
+
+    });
+
+    // Display filtered locations
+    filteredLocations.forEach(location => {
+
+        // CREATE MAP MARKER
+        const marker = document.createElement("button");
+
+        marker.className =
+            "map-marker " + location.category.toLowerCase();
+
+        marker.style.left = location.x + "%";
+
+        marker.style.top = location.y + "%";
+
+        marker.textContent = location.icon;
+
+        marker.title = location.name;
+
+        marker.addEventListener("click", function(event) {
+
+            event.stopPropagation();
+
+            showInformation(location);
+
+        });
+
+        mapContent.appendChild(marker);
+
+
+        // CREATE LOCATION LIST
+        const item = document.createElement("button");
+
+        item.className =
+            "list-group-item list-group-item-action";
+
+        item.innerHTML = `
+            <strong>${location.icon} ${location.name}</strong>
+            <span class="badge bg-primary float-end">
+                ${location.category}
+            </span>
+        `;
+
+        item.addEventListener("click", function() {
+
+            showInformation(location);
+
+            // Move map towards selected location
+            const imageX = mapImage.clientWidth * location.x / 100;
+
+            const imageY = mapImage.clientHeight * location.y / 100;
+
+            const rect = mapContainer.getBoundingClientRect();
+
+            positionX = rect.width / 2 - imageX;
+
+            positionY = rect.height / 2 - imageY;
+
+            updateMap();
+
+        });
+
+        locationList.appendChild(item);
+
+    });
+
+
+    if (filteredLocations.length === 0) {
+
+        locationList.innerHTML =
+            "<p class='text-muted'>No locations available.</p>";
+
+    }
+
+}
+
+
+// =====================================
+// 7. SHOW INFORMATION FUNCTION
+// =====================================
+
+function showInformation(location) {
+
+    document.getElementById("locationInfo").innerHTML = `
+
+        <h5>${location.icon} ${location.name}</h5>
+
+        <p>
+            <strong>Category:</strong>
+            ${location.category}
+        </p>
+
+        <p>
+            <strong>Description:</strong>
+            ${location.description}
+        </p>
+
+    `;
+
+}
+
+
+// =====================================
+// 8. FILTER CATEGORY FUNCTION
+// =====================================
+
+function filterLocations(category) {
+
+    showLocations(category);
+
+    // Update active button
+    document.querySelectorAll(".category-btn").forEach(button => {
+
+        button.classList.remove("active");
+
+        if (button.dataset.category === category) {
+
+            button.classList.add("active");
+
+        }
+
+    });
+
+}
+
+
+// =====================================
+// 9. SEARCH LOCATION FUNCTION
+// =====================================
+
+function searchLocation(searchText) {
+
+    const searchValue = searchText.toLowerCase().trim();
+
+    if (searchValue === "") {
+
+        alert("Please enter a location name.");
+
+        return;
+
+    }
+
+    const foundLocation = locations.find(location => {
+
+        return location.name.toLowerCase().includes(searchValue);
+
+    });
+
+
+    if (foundLocation) {
+
+        filterLocations(foundLocation.category);
+
+        showInformation(foundLocation);
+
+        // Move map towards searched location
+        const rect = mapContainer.getBoundingClientRect();
+
+        const imageX = mapImage.clientWidth * foundLocation.x / 100;
+
+        const imageY = mapImage.clientHeight * foundLocation.y / 100;
+
+        positionX = rect.width / 2 - imageX;
+
+        positionY = rect.height / 2 - imageY;
+
+        updateMap();
+
+    } else {
+
+        alert("Location not found!");
+
+    }
+
+}
+
+
+// =====================================
+// 10. RESET BUTTON CLICK EVENT
+// =====================================
+
+document.getElementById("resetBtn")
+    .addEventListener("click", resetMap);
+
+
+// =====================================
+// 11. CATEGORY CLICK EVENTS
+// =====================================
+
+document.querySelectorAll(".category-btn").forEach(button => {
+
+    button.addEventListener("click", function() {
+
+        filterLocations(this.dataset.category);
+
+    });
+
+});
+
+
+// =====================================
+// 12. SEARCH SUBMIT EVENT
+// =====================================
+
+document.getElementById("searchForm")
+    .addEventListener("submit", function(event) {
+
+        event.preventDefault();
+
+        const searchText =
+            document.getElementById("searchInput").value;
+
+        searchLocation(searchText);
+
+    });
+
+
+// =====================================
+// 13. MOUSEOVER EVENT
+// =====================================
+
+document.querySelectorAll(".category-btn").forEach(button => {
+
+    button.addEventListener("mouseover", function() {
+
+        this.style.transform = "scale(1.05)";
+
+    });
+
+    button.addEventListener("mouseout", function() {
+
+        this.style.transform = "scale(1)";
+
+    });
+
+});
+
+
+// =====================================
+// 14. CHANGE EVENT
+// =====================================
+
+document.getElementById("searchInput")
+    .addEventListener("change", function() {
+
+        console.log("Search input changed:", this.value);
+
+    });
+
+
+// =====================================
+// 15. MAP DRAGGING EVENTS
+// DRAGGING ONLY AT ORIGINAL SIZE
+// =====================================
+
+mapContainer.addEventListener("pointerdown", function(event) {
+
+    // Do not drag when clicking a marker
+    if (event.target.closest(".map-marker")) return;
+
+    isDragging = true;
+
+    startX = event.clientX - positionX;
+
+    startY = event.clientY - positionY;
+
+    mapContainer.setPointerCapture(event.pointerId);
+
+});
+
+
+mapContainer.addEventListener("pointermove", function(event) {
+
+    if (!isDragging) return;
+
+    positionX = event.clientX - startX;
+
+    positionY = event.clientY - startY;
+
+    updateMap();
+
+});
+
+
+mapContainer.addEventListener("pointerup", function() {
+
+    isDragging = false;
+
+});
+
+
+mapContainer.addEventListener("pointercancel", function() {
+
+    isDragging = false;
+
+});
+
+
+// =====================================
+// 16. IMAGE LOAD EVENT
+// =====================================
+
+mapImage.onload = function() {
+
+    // Fit the image inside the map container
+    const containerWidth = mapContainer.clientWidth;
+
+    const containerHeight = mapContainer.clientHeight;
+
+    const imageWidth = mapImage.naturalWidth;
+
+    const imageHeight = mapImage.naturalHeight;
+
+    const fitScale = Math.min(
+        containerWidth / imageWidth,
+        containerHeight / imageHeight
+    );
+
+    const displayWidth = imageWidth * fitScale;
+
+    const displayHeight = imageHeight * fitScale;
+
+    mapContent.style.width = displayWidth + "px";
+
+    mapContent.style.height = displayHeight + "px";
+
+    mapImage.style.width = "100%";
+
+    mapImage.style.height = "100%";
+
+    // Center image
+    positionX = (containerWidth - displayWidth) / 2;
+
+    positionY = (containerHeight - displayHeight) / 2;
+
+    updateMap();
+
+    showLocations("All");
+
+};
+
+
+// =====================================
+// 17. IMAGE ERROR EVENT
+// =====================================
+
+mapImage.onerror = function() {
+
+    document.getElementById("mapContainer").innerHTML = `
+
+        <div class="alert alert-danger m-3">
+
+            Map image not found!
+
+            Please check your image filename.
+
+        </div>
+
+    `;
+
+};
+
+</script>
+
+</body>
+</html>
